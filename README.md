@@ -449,7 +449,8 @@ ZeroBounceSDK.validate(
         timeout = 30,                 // 3-60 seconds
         activityData = true,          // fills activeInDays / activeFirstSeen
         verifyPlus = true,
-        domainInfo = true,            // fills domainWebsiteExists / domainRegistrantCompanyName
+        domainInfo = true,            // fills domainWebsiteExists / domainRegistrantCompanyName / domainDetectedServices
+        awaitDomainInfo = true,       // wait for the domain lookup (up to ~30 s more)
         greylistProcessing = true,
         callbackUrl = "https://example.com/greylist",
         usePost = true,               // form-encoded POST /v2/validate instead of GET
@@ -463,6 +464,22 @@ ZeroBounceSDK.validate(
 without `greylistProcessing = true` — before any request is sent. While that
 retry is still running the API answers with a `Message` instead of a result,
 which lands on `response.message`.
+
+```kotlin
+ZeroBounceSDK.validate(
+    "<EMAIL>",
+    null,
+    ZBValidateOptions(domainInfo = true, awaitDomainInfo = true),
+    { response ->
+        println(response?.domainWebsiteExists)        // "true", "false", "unchecked" or "not_found"
+        response?.domainDetectedServices?.integrations?.forEach { println("${it.name} (${it.key}, ${it.category})") }
+        response?.domainDetectedServices?.services?.forEach { println(it.name) }
+    },
+    { error -> println(error?.errors) },
+)
+```
+
+`awaitDomainInfo` (sent as `await`) only takes effect with `domainInfo = true`: the call then waits for the domain lookup and can take up to about 30 seconds longer, so keep the HTTP timeout at 60 seconds or more (the SDK default is 120). It is sent on `validate` only, never on `validateBatch`. `domainWebsiteExists` and `domainRegistrantCompanyName` are strings: `"true"`, `"false"`, `"unchecked"` or `"not_found"`. `domainDetectedServices` is `null` when the API sends none.
 
 ## S3 and SFTP/FTP bulk
 

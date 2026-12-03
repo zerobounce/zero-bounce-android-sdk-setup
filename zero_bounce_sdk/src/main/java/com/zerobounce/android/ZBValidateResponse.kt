@@ -99,5 +99,11 @@ data class ZBValidateResponse(
     @SerializedName("Message")
     val message: String? = null,
 
-    val error: String? = null
+    val error: String? = null,
+
+    // Returned with domain_info: the integrations and services detected on the domain.
+    // Declared last so the positional constructor, copy and componentN of
+    // earlier properties keep their signatures.
+    @SerializedName("domain_detected_services")
+    val domainDetectedServices: DomainDetectedServices? = null
 ) : JSONConvertable

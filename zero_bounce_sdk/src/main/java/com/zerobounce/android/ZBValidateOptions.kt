@@ -13,7 +13,7 @@ data class ZBValidateOptions(
     val activityData: Boolean? = null,
     /** Maps to verify_plus. */
     val verifyPlus: Boolean? = null,
-    /** Maps to domain_info. Fills domainWebsiteExists and domainRegistrantCompanyName. */
+    /** Maps to domain_info. Fills domainWebsiteExists, domainRegistrantCompanyName and domainDetectedServices. */
     val domainInfo: Boolean? = null,
     /** Maps to greylist_processing. Retries a greylisted address in the background. */
     val greylistProcessing: Boolean? = null,
@@ -25,4 +25,11 @@ data class ZBValidateOptions(
     val callbackUrl: String? = null,
     /** When true, uses form-encoded POST for /validate. */
     val usePost: Boolean = false,
+    /**
+     * Maps to await. Only takes effect with [domainInfo] set to true: the call then
+     * waits for the domain lookup and can take up to about 30 seconds longer. Keep
+     * the HTTP timeout at 60 seconds or more (the SDK default is 120). Single
+     * validate only; `validateBatch` never sends it.
+     */
+    val awaitDomainInfo: Boolean? = null,
 )

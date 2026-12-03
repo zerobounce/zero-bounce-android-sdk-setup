@@ -340,6 +340,7 @@ class LiveApiTest {
                         activityData = true,
                         verifyPlus = true,
                         domainInfo = true,
+                        awaitDomainInfo = true,
                         greylistProcessing = true,
                         callbackUrl = callback,
                     ),

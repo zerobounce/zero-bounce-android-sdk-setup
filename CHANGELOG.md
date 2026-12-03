@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ZBValidateOptions.awaitDomainInfo` (`await`): waits for the domain lookup of `domainInfo` (up to about 30 seconds longer; keep the HTTP timeout at 60 seconds or more). Sent only when set, on the GET and the POST form of `validate`, never on `validateBatch`. It is the last constructor parameter with a default, so existing Kotlin source compiles; a prebuilt library compiled against 3.2.0 that calls the `ZBValidateOptions` constructor or `copy` fails with `NoSuchMethodError` until it is recompiled.
+- `ZBValidateResponse.domainDetectedServices`, the last constructor parameter (`DomainDetectedServices` with `integrations` and `services`, lists of `DetectedService` with `name`, `key` and `category`), `null` when the API sends none. Batch rows carry it too. Existing positional arguments and `componentN` keep their positions; a prebuilt library compiled against 3.2.0 that calls the `ZBValidateResponse` constructor or `copy` fails with `NoSuchMethodError` until it is recompiled.
+
+### Fixed
+
+- The README and documentation.md now list the values `"true"`, `"false"`, `"unchecked"` and `"not_found"` for `domainWebsiteExists` and `domainRegistrantCompanyName`; they listed none before.
+
 ## [3.2.0] - 2026-11-20
 
 ### Added

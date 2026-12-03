@@ -172,7 +172,7 @@ class OfflineApiTest {
         await<ZBValidateBatchResponse> { ok, err ->
             ZeroBounceSDK.validateBatch(
                 listOf(ZBValidateBatchData("a@example.com", null)),
-                ZBValidateOptions(timeout = 30, activityData = false, verifyPlus = true),
+                ZBValidateOptions(timeout = 30, activityData = false, verifyPlus = true, awaitDomainInfo = true),
                 ok,
                 err,
             )
@@ -181,6 +181,9 @@ class OfflineApiTest {
         assertEquals("30", request.fields["timeout"])
         assertEquals("false", request.fields["activity_data"])
         assertEquals("true", request.fields["verify_plus"])
+        // R6: await is for single validate only, never on /validatebatch.
+        assertFalse(request.fields.containsKey("await"))
+        assertFalse(request.fields.containsKey("awaitDomainInfo"))
     }
 
     /**
@@ -986,7 +989,7 @@ class OfflineApiTest {
             ZeroBounceSDK.validate("a@example.com", null, ZBValidateOptions(), ok, err)
         }
         var request = onlyRequest()
-        for (absent in listOf("domain_info", "greylist_processing", "callback_url")) {
+        for (absent in listOf("domain_info", "await", "greylist_processing", "callback_url")) {
             assertFalse("$absent should not be sent", request.fields.containsKey(absent))
         }
 
@@ -996,6 +999,7 @@ class OfflineApiTest {
                 null,
                 ZBValidateOptions(
                     domainInfo = true,
+                    awaitDomainInfo = true,
                     greylistProcessing = true,
                     callbackUrl = "https://example.com/greylist",
                 ),
@@ -1007,6 +1011,7 @@ class OfflineApiTest {
         assertEquals("GET", request.method)
         // Booleans go on the wire as the strings "true"/"false".
         assertEquals("true", request.fields["domain_info"])
+        assertEquals("true", request.fields["await"])
         assertEquals("true", request.fields["greylist_processing"])
         assertEquals("https://example.com/greylist", request.fields["callback_url"])
 
@@ -1016,6 +1021,7 @@ class OfflineApiTest {
                 null,
                 ZBValidateOptions(
                     domainInfo = false,
+                    awaitDomainInfo = false,
                     greylistProcessing = true,
                     callbackUrl = "https://example.com/greylist",
                     usePost = true,
@@ -1027,7 +1033,68 @@ class OfflineApiTest {
         request = onlyRequest()
         assertEquals("POST", request.method)
         assertEquals("false", request.fields["domain_info"])
+        assertEquals("false", request.fields["await"])
         assertEquals("https://example.com/greylist", request.fields["callback_url"])
+
+        // GET with await alone, false: the query carries it as "false".
+        await<ZBValidateResponse> { ok, err ->
+            ZeroBounceSDK.validate(
+                "a@example.com", null,
+                ZBValidateOptions(awaitDomainInfo = false), ok, err,
+            )
+        }
+        request = onlyRequest()
+        assertEquals("GET", request.method)
+        assertEquals("false", request.fields["await"])
+        assertFalse(request.fields.containsKey("domain_info"))
+
+        // POST with await alone, true: the form carries it too.
+        await<ZBValidateResponse> { ok, err ->
+            ZeroBounceSDK.validate(
+                "a@example.com", null,
+                ZBValidateOptions(awaitDomainInfo = true, usePost = true), ok, err,
+            )
+        }
+        request = onlyRequest()
+        assertEquals("POST", request.method)
+        assertEquals("true", request.fields["await"])
+        assertFalse(request.fields.containsKey("domain_info"))
+    }
+
+    @Test
+    fun domainDetectedServicesParseWithEmptyListsNullAndAbsent() {
+        val gson = com.google.gson.Gson()
+        val full = gson.fromJson(
+            """{"address":"a@example.com","status":"valid","domain_detected_services":{"integrations":[""" +
+                """{"name":"Shopify","key":"shopify","category":"Sales & Marketing"}],"services":[""" +
+                """{"name":"Anthropic","key":"anthropic","category":"Developer & Cloud"}]}}""",
+            ZBValidateResponse::class.java,
+        )
+        assertEquals(
+            DomainDetectedServices(
+                integrations = listOf(DetectedService("Shopify", "shopify", "Sales & Marketing")),
+                services = listOf(DetectedService("Anthropic", "anthropic", "Developer & Cloud")),
+            ),
+            full.domainDetectedServices,
+        )
+        assertTrue(full.toString().contains("shopify"))
+
+        val empty = gson.fromJson(
+            """{"address":"a@example.com","status":"valid","domain_detected_services":{"integrations":[],"services":[]}}""",
+            ZBValidateResponse::class.java,
+        )
+        assertEquals(DomainDetectedServices(emptyList(), emptyList()), empty.domainDetectedServices)
+
+        val nulled = gson.fromJson(
+            """{"address":"a@example.com","status":"valid","domain_detected_services":null}""",
+            ZBValidateResponse::class.java,
+        )
+        assertNull(nulled.domainDetectedServices)
+
+        val absent = gson.fromJson(
+            """{"address":"a@example.com","status":"valid"}""", ZBValidateResponse::class.java,
+        )
+        assertNull(absent.domainDetectedServices)
     }
 
     @Test

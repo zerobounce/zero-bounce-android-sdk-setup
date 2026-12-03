@@ -357,6 +357,7 @@ object ZeroBounceSDK {
             options.activityData?.let { fields["activity_data"] = if (it) "true" else "false" }
             options.verifyPlus?.let { fields["verify_plus"] = if (it) "true" else "false" }
             options.domainInfo?.let { fields["domain_info"] = if (it) "true" else "false" }
+            options.awaitDomainInfo?.let { fields["await"] = if (it) "true" else "false" }
             options.greylistProcessing?.let { fields["greylist_processing"] = if (it) "true" else "false" }
             options.callbackUrl?.let { fields["callback_url"] = it }
             requestFormPost(
@@ -378,6 +379,7 @@ object ZeroBounceSDK {
             options.activityData?.let { params += "activity_data" to if (it) "true" else "false" }
             options.verifyPlus?.let { params += "verify_plus" to if (it) "true" else "false" }
             options.domainInfo?.let { params += "domain_info" to if (it) "true" else "false" }
+            options.awaitDomainInfo?.let { params += "await" to if (it) "true" else "false" }
             options.greylistProcessing?.let { params += "greylist_processing" to if (it) "true" else "false" }
             options.callbackUrl?.let { params += "callback_url" to it }
         }
@@ -410,8 +412,8 @@ object ZeroBounceSDK {
      * Validates a batch of emails with optional v2 body parameters.
      *
      * Only [ZBValidateOptions.timeout] (10-120 seconds), [ZBValidateOptions.activityData]
-     * and [ZBValidateOptions.verifyPlus] are sent. `domainInfo`, `greylistProcessing`,
-     * `callbackUrl` and `usePost` are ignored: the batch is always a JSON POST.
+     * and [ZBValidateOptions.verifyPlus] are sent. `domainInfo`, `awaitDomainInfo`,
+     * `greylistProcessing`, `callbackUrl` and `usePost` are ignored: the batch is always a JSON POST.
      */
     fun validateBatch(
         emails: List<ZBValidateBatchData>,
