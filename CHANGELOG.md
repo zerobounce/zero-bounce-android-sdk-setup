@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.1] - 2026-12-29
+
 ### Security
 
 - OkHttp 5.5.0 to 5.5.1, which blocks 8 compromised eMudhra intermediate certificates. OkHttp's notes say devices with Google Play Services already received that block from Google; it matters on Android devices without them.
@@ -409,7 +411,8 @@ The details are under Changed and Fixed below.
 
 - First tagged release: validation, credits, usage, bulk file, and AI scoring.
 
-[Unreleased]: https://github.com/zerobounce/zero-bounce-android-sdk-setup/compare/v3.4.0...HEAD
+[Unreleased]: https://github.com/zerobounce/zero-bounce-android-sdk-setup/compare/v3.4.1...HEAD
+[3.4.1]: https://github.com/zerobounce/zero-bounce-android-sdk-setup/compare/v3.4.0...v3.4.1
 [3.4.0]: https://github.com/zerobounce/zero-bounce-android-sdk-setup/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/zerobounce/zero-bounce-android-sdk-setup/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/zerobounce/zero-bounce-android-sdk-setup/compare/v3.1.2...v3.2.0
