@@ -1,4 +1,4 @@
-# Dependabot: security updates only (no version-update PRs).
+# Dependabot: security updates only (no version-update PRs), except the test image's base digest.
 # Grouped security PRs open weekly on Tuesday morning (Europe/Bucharest).
 # Auto-merge: .github/workflows/dependabot-auto-merge.yml (on PR + Tuesday cron).
 # https://docs.github.com/en/code-security/dependabot/dependabot-security-updates
@@ -18,7 +18,7 @@ updates:
       - "android dependencies"
     ignore:
       - dependency-name: "org.jetbrains.kotlin:kotlin-gradle-plugin"
-        versions: [">= 2.3.30"]
+        versions: [">= 2.4.30"]
     groups:
       gradle-root-security:
         applies-to: security-updates
@@ -58,3 +58,18 @@ updates:
         applies-to: security-updates
         patterns:
           - "*"
+
+  # The test image base is pinned by digest. Version updates stay on (one PR at a time) so the digest
+  # moves with the 17-noble tag; another JDK is a deliberate change, not a PR. Such PRs are outside a
+  # security group, so dependabot-auto-merge.yml leaves them for a person.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: tuesday
+      time: "06:00"
+      timezone: Europe/Bucharest
+    open-pull-requests-limit: 1
+    ignore:
+      - dependency-name: "eclipse-temurin"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

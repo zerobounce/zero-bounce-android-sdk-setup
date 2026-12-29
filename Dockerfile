@@ -1,5 +1,5 @@
 # ZeroBounce Android SDK – unit tests (JVM only, no emulator)
-FROM eclipse-temurin:17-jammy
+FROM eclipse-temurin:17-noble@sha256:e1023fefc4dc08fe5d48911edd23a43534c131cd06565857761a6485c59066c4
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     unzip \
@@ -13,9 +13,11 @@ RUN mkdir -p ${ANDROID_SDK_ROOT}/cmdline-tools \
     && mv ${ANDROID_SDK_ROOT}/cmdline-tools/cmdline-tools ${ANDROID_SDK_ROOT}/cmdline-tools/latest \
     && rm /tmp/cmdline-tools.zip
 
+# build-tools is the Android Gradle plugin's default version. The tests run as a user who cannot install
+# another one, so change it when a new plugin version changes its default.
 ENV PATH="${PATH}:${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin"
 RUN yes | sdkmanager --licenses 2>/dev/null || true \
-    && sdkmanager "platform-tools" "platforms;android-36" "platforms;android-37.0" "build-tools;37.0.0"
+    && sdkmanager "platform-tools" "platforms;android-36" "platforms;android-37.0" "build-tools;36.0.0"
 
 WORKDIR /app
 
