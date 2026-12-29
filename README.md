@@ -290,6 +290,7 @@ Then you can use any of the SDK methods, for example:
         }
     )
     ```
+    The API caps the day count and answers `"365+"`: `activeInDays` is then 365, and `activeInDaysText` keeps the API's text.
 
 ### AI Scoring API
 

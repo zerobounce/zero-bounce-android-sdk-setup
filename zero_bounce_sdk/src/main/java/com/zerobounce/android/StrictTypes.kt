@@ -155,6 +155,44 @@ internal object StrictTypes {
     }
 
     /**
+     * The activity answer, whose `active_in_days` is a JSON integer or a string holding one,
+     * with an optional "+" after it (LIVE: the API caps the count and answers `"365+"`), or
+     * null. The number goes to `activeInDays` and the text to `activeInDaysText`; anything
+     * else is an error (E7).
+     */
+    internal class ActivityDays : TypeAdapterFactory {
+        override fun <R> create(gson: Gson, type: TypeToken<R>): TypeAdapter<R> {
+            val delegate = gson.getDelegateAdapter(this, TypeToken.get(ZBActivityDataResponse::class.java))
+            val elements = gson.getAdapter(JsonElement::class.java)
+            @Suppress("UNCHECKED_CAST")
+            return object : TypeAdapter<ZBActivityDataResponse>() {
+                override fun write(out: JsonWriter, value: ZBActivityDataResponse) {
+                    val tree = delegate.toJsonTree(value).asJsonObject
+                    if (value.activeInDaysText?.endsWith("+") == true) {
+                        tree.addProperty(DAYS, value.activeInDaysText)
+                    }
+                    elements.write(out, tree)
+                }
+
+                override fun read(reader: JsonReader): ZBActivityDataResponse {
+                    val tree = elements.read(reader)
+                    val days = (tree as? JsonObject)?.get(DAYS)
+                    if (days == null || days.isJsonNull) return delegate.fromJsonTree(tree)
+                    val text = if (days.isJsonPrimitive && !days.asJsonPrimitive.isBoolean) days.asString else ""
+                    val count = text.removeSuffix("+").takeIf { INTEGER.matches(it) }?.toIntOrNull()
+                        ?: throw StrictTypeException("ZeroBounce returned ${kind(days)} for $DAYS, which is not a day count.")
+                    tree.addProperty(DAYS, count)
+                    return delegate.fromJsonTree(tree).copy(activeInDaysText = text)
+                }
+            } as TypeAdapter<R>
+        }
+
+        private companion object {
+            const val DAYS = "active_in_days"
+        }
+    }
+
+    /**
      * A property the public type never leaves null (standard.md section 3): a JSON null
      * reads as the property's empty value. Used with `nullSafe = false` so the null
      * reaches this adapter, and every other value goes to the property's own adapter.

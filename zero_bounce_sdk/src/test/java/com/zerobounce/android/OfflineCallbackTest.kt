@@ -432,6 +432,29 @@ class OfflineCallbackTest {
         assertTrue(batchError!!.errors.toString(), batchError.errors.joinToString(" ").contains("free_email"))
     }
 
+    /** LIVE: /activity caps the count and answers "365+"; 3.3.0 failed the whole call on it. */
+    @Test
+    fun theActivityDayCountMayBeCapped() {
+        fun activity(days: String) = outcome<ZBActivityDataResponse> { ok, err ->
+            client(Canned(200, "application/json", """{"found":true,"active_first_seen":"2022-12-05","active_in_days":$days}"""))
+                .getActivityData("a@example.com", ok, err)
+        }
+        val good = listOf(
+            Triple("\"365+\"", 365, "365+"), Triple("\"180\"", 180, "180"), Triple("60", 60, "60"), Triple("null", null, null),
+        )
+        for ((days, count, text) in good) {
+            val (response, error) = activity(days)
+            assertNull(error?.errors?.toString(), error)
+            assertEquals(ZBActivityDataResponse(true, count, text), response)
+            assertEquals(response, com.google.gson.Gson().fromJson(response!!.toJSON(), ZBActivityDataResponse::class.java))
+        }
+        for (days in listOf("\"+365\"", "\"365++\"", "\"+\"", "\"many\"", "\"\"", "1.5", "true", "[]", "{}", "\"99999999999+\"")) {
+            val (response, error) = activity(days)
+            assertNull(days, response)
+            assertTrue(days, error!!.errors.joinToString(" ").contains("active_in_days"))
+        }
+    }
+
     @Test
     fun aStreamUploadIsCoveredToo() {
         val thrown = IllegalStateException("stream")
