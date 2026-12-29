@@ -1,20 +1,22 @@
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 
 buildscript {
-    // CodeQL supports Kotlin below 2.3.30; keep kotlin-gradle-plugin pinned here (see dependabot.yml).
-    ext.kotlin_version = '2.3.21'
+    // The compiler and Gradle plugin only. What the SDK ships stays on Kotlin 2.3: see languageVersion
+    // and coreLibrariesVersion in zero_bounce_sdk/build.gradle. CodeQL supports Kotlin up to 2.4.2x, so
+    // dependabot.yml ignores 2.4.30 and newer.
+    ext.kotlin_version = '2.4.21'
     repositories {
         maven { url = "https://plugins.gradle.org/m2/" }
         google()
         mavenCentral()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:9.2.1'
+        classpath 'com.android.tools.build:gradle:9.5.3'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
         // NOTE: Do not place your application dependencies here; they belong
         // in the individual module build.gradle files
     }
-    // AGP 9.2.1 and the Kotlin plugin bring libraries with published advisories onto the build
+    // AGP 9.5.3 and the Kotlin plugin bring libraries with published advisories onto the build
     // classpath (the release job runs there with the signing secrets). Raise them to patched
     // releases; drop an entry once the plugin itself ships a fixed version.
     configurations.classpath {

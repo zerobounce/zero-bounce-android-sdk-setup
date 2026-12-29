@@ -1,7 +1,8 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
-// The Dokka Gradle plugin brings Jackson 2.15.3 (15 advisories) onto this module's plugin classpath.
-// Raise it to a patched release; drop this once Dokka's plugin ships a fixed version.
+// Keeps Jackson patched on this module's plugin classpath. Dokka 2.2.0 brought 2.15.3 (15 advisories);
+// Dokka 2.3.1 already asks for the versions below, so this only guards against a step back.
 buildscript {
     configurations.classpath {
         resolutionStrategy.eachDependency { details ->
@@ -16,8 +17,8 @@ buildscript {
 plugins {
     id 'com.android.library'
     // kotlin-android removed: AGP 9.0+ has built-in Kotlin support (https://kotl.in/gradle/agp-built-in-kotlin)
-    id("org.jetbrains.dokka") version "2.2.0"
-    id("org.jetbrains.dokka-javadoc") version "2.2.0"
+    id("org.jetbrains.dokka") version "2.3.1"
+    id("org.jetbrains.dokka-javadoc") version "2.3.1"
 }
 
 ext {
@@ -63,8 +64,14 @@ android {
     }
 
     kotlin {
+        // Customers' Kotlin compilers must be able to read the SDK's classes, and the SDK's kotlin-stdlib
+        // becomes theirs. Both stay on 2.3 whatever compiler builds the SDK; raising either is a change
+        // for customers, so do it only in a minor or major version.
+        coreLibrariesVersion = '2.3.21'
         compilerOptions {
             jvmTarget = JvmTarget.JVM_17
+            languageVersion = KotlinVersion.KOTLIN_2_3
+            apiVersion = KotlinVersion.KOTLIN_2_3
         }
     }
 
@@ -94,10 +101,9 @@ dokka {
     }
 }
 
-// Dokka 2.2.0 resolves jackson 2.15.3, freemarker 2.3.32 and jsoup 1.16.1 for its generator, all with
-// published advisories. The generator runs in the release job (centralBundle), where the signing
-// secrets are present, so raise those to patched releases on every Dokka configuration. Drop an entry
-// once Dokka itself ships a fixed version.
+// Keeps Jackson, FreeMarker and jsoup patched on every Dokka configuration. The generator runs in the
+// release job (centralBundle), where the signing secrets are present. Dokka 2.3.1 already asks for these
+// versions or, for jsoup, one release earlier (no known advisory).
 def dokkaPatched = [
         'com.fasterxml.jackson.core:jackson-databind': '2.22.4',
         'com.fasterxml.jackson.core:jackson-core'    : '2.22.4',
@@ -140,17 +146,17 @@ configurations.matching { it.name.startsWith('androidLint') }.configureEach { co
 
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
-    implementation 'com.squareup.okhttp3:okhttp:5.5.0'
+    implementation 'com.squareup.okhttp3:okhttp:5.5.1'
     // api, not implementation: the public API takes (JsonElement?) -> Unit callbacks and
     // GsonDateDeserializer is a Gson JsonDeserializer, so a consumer needs Gson to compile.
     // OkHttp stays implementation: no public declaration uses an OkHttp type.
-    api 'com.google.code.gson:gson:2.14.0'
+    api 'com.google.code.gson:gson:2.15.0'
 
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
 
-    testImplementation 'com.squareup.okhttp3:mockwebserver:5.5.0'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:5.5.1'
     testImplementation 'org.mockito.kotlin:mockito-kotlin:6.4.0'
 
     tasks.named('dokkaGeneratePublicationJavadoc').configure {
@@ -172,6 +178,11 @@ tasks.withType(Javadoc).configureEach {
 //   ZEROBOUNCE_API_KEY=... ZEROBOUNCE_WARMUP_API_KEY=... \
 //     gradle :zero_bounce_sdk:liveApi -PzbLive
 tasks.withType(Test).configureEach {
+    // The Repository*Test classes read these files, so a change to one must run the tests again.
+    inputs.files(rootProject.fileTree(rootProject.projectDir) {
+        include '*.gradle', '*.md', 'gradle.properties', 'Dockerfile', 'app/build.gradle',
+                'zero_bounce_sdk/*.gradle', 'zero_bounce_sdk/*.pro', 'scripts/**', 'ci/*', '.github/**'
+    }).withPropertyName('repositoryFiles').withPathSensitivity(PathSensitivity.RELATIVE)
     if (!project.hasProperty('zbLive')) {
         exclude '**/LiveApiTest*'
     }

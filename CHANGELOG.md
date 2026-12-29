@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- OkHttp 5.5.0 to 5.5.1, which blocks 8 compromised eMudhra intermediate certificates. OkHttp's notes say devices with Google Play Services already received that block from Google; it matters on Android devices without them.
+
+### Changed
+
+- Gson 2.14.0 to 2.15.0. Gson is part of the public API, so your app gets this version too unless it already uses a newer one. See [Gson's release notes](https://github.com/google/gson/releases/tag/gson-parent-2.15.0).
+- Repository only: the SDK is built with the Kotlin 2.4.21 plugin (fixes CVE-2026-53914, code execution through a tampered build cache), Android Gradle plugin 9.5.3, Gradle 9.9.4 and Dokka 2.3.1. The library is still compiled as Kotlin 2.3 and still depends on `kotlin-stdlib` 2.3.21, so apps need nothing newer than before: Kotlin 2.2, `compileSdk` 37 and API level 21.
+
 ## [3.4.0] - 2026-12-29
 
 ### Added
